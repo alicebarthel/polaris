@@ -99,13 +99,26 @@ class Init(OceanIOStep):
         beta = config.getfloat('barotropic_gyre', 'beta')
         # surface (wind) forcing parameters
         tau_0 = config.getfloat('barotropic_gyre', 'tau_0')
+        gaussian_amplitude = config.getfloat(
+            'barotropic_gyre', 'gaussian_amplitude'
+        )
+        gaussian_width = (
+            config.getfloat('barotropic_gyre', 'gaussian_width') * 1e3
+        )
+        gaussian_x0 = config.getfloat('barotropic_gyre', 'gaussian_x0') * 1e3
+        gaussian_y0 = config.getfloat('barotropic_gyre', 'gaussian_y0') * 1e3
 
         # create a copy of the culled mesh to place the IC's into
         ds = ds_mesh.copy()
 
         # set the ssh initial condition to zero
         ds['ssh'] = xr.zeros_like(ds.xCell)
-        ds['bottomDepth'] = bottom_depth * xr.ones_like(ds.xCell)
+        radius = np.sqrt(
+            (ds.xCell - gaussian_x0) ** 2 + (ds.yCell - gaussian_y0) ** 2
+        )
+        ds['bottomDepth'] = bottom_depth - gaussian_amplitude * np.exp(
+            -(radius**2) / gaussian_width**2
+        )
 
         # use polaris framework functions to initialize the vertical coordinate
         init_vertical_coord(config, ds)
